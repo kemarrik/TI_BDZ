@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>AES — шифрование и дешифрование</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #222;
+        }
+
+        header {
+            background: #202a44;
+            color: white;
+            padding: 25px 40px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 30px;
+        }
+
+        header p {
+            margin-top: 10px;
+            color: #d9e0f2;
+            font-size: 16px;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px 40px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 14px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            color: #202a44;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        textarea, input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd3e0;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: Arial, sans-serif;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .buttons {
+            margin-top: 20px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            background: #202a44;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #121a2d;
+        }
+
+        button.secondary {
+            background: #52627f;
+        }
+
+        button.secondary:hover {
+            background: #3c4b66;
+        }
+
+        button.danger {
+            background: #b94a48;
+        }
+
+        button.danger:hover {
+            background: #933735;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        @media (max-width: 850px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .result-box {
+            background: #f7f9fd;
+            border: 1px solid #d7deec;
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 80px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-family: Consolas, monospace;
+        }
+
+        .status {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .success {
+            background: #e4f7e9;
+            color: #206b34;
+            border: 1px solid #a8ddb5;
+        }
+
+        .error {
+            background: #fde7e7;
+            color: #8a2424;
+            border: 1px solid #efb0b0;
+        }
+
+        .info {
+            background: #e9f1ff;
+            color: #244b83;
+            border: 1px solid #b9cff5;
+        }
+
+        .small-text {
+            color: #555;
+            line-height: 1.5;
+        }
+
+        .field-row {
+            margin-top: 10px;
+        }
+
+        footer {
+            text-align: center;
+            color: #777;
+            padding: 20px;
+            font-size: 14px;
+        }
+
+        .mono {
+            font-family: Consolas, monospace;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>AES — шифрование и дешифрование</h1>
+</header>
+
+<main>
+
+    <section class="card">
+        <h2>Входные данные</h2>
+
+        <label for="plainText">Введите исходный текст:</label>
+        <textarea id="plainText">Пример сообщения для шифрования AES</textarea>
+
+        <label for="password">Введите секретный ключ / пароль:</label>
+        <input id="password" type="password" value="my-secret-key-123">
+
+        <div class="buttons">
+            <button onclick="encryptMessage()">Зашифровать AES</button>
+            <button class="secondary" onclick="decryptMessage()">Расшифровать AES</button>
+            <button class="danger" onclick="clearAll()">Очистить</button>
+        </div>
+
+        <div id="statusBox"></div>
+    </section>
+
+    <div class="grid">
+
+        <section class="card">
+            <h2>Результат шифрования</h2>
+            <p class="small-text">
+                Ниже выводится зашифрованный пакет данных. Он содержит алгоритм,
+                соль, IV и сам шифртекст в формате Base64.
+            </p>
+
+            <label for="encryptedPackage">Зашифрованный пакет:</label>
+            <textarea id="encryptedPackage" class="mono"></textarea>
+        </section>
+
+        <section class="card">
+            <h2>Результат дешифрования</h2>
+            <p class="small-text">
+                Здесь отображается текст, восстановленный после дешифрования.
+            </p>
+
+            <div id="decryptedOutput" class="result-box"></div>
+        </section>
+
+    </div>
+
+    <section class="card">
+        <h2>Параметры последнего шифрования</h2>
+
+        <div class="grid">
+            <div>
+                <label>Алгоритм:</label>
+                <div id="algorithmOutput" class="result-box">AES-GCM</div>
+            </div>
+
+            <div>
+                <label>Длина ключа:</label>
+                <div id="keyLengthOutput" class="result-box">256 бит</div>
+            </div>
+
+            <div>
+                <label>Salt:</label>
+                <div id="saltOutput" class="result-box"></div>
+            </div>
+
+            <div>
+                <label>IV:</label>
+                <div id="ivOutput" class="result-box"></div>
+            </div>
+
+            <div>
+                <label>Ciphertext:</label>
+                <div id="cipherTextOutput" class="result-box"></div>
+            </div>
+
+            <div>
+                <label>Проверка:</label>
+                <div id="checkOutput" class="result-box"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Краткое описание алгоритма</h2>
+
+        <p class="small-text">
+            AES — это симметричный алгоритм блочного шифрования. Симметричный означает,
+            что для шифрования и дешифрования используется один и тот же секретный ключ.
+            В данной реализации используется режим AES-GCM, который не только шифрует данные,
+            но и позволяет проверить их целостность.
+        </p>
+
+        <p class="small-text">
+            Пользователь вводит текст и пароль. Из пароля с помощью алгоритма PBKDF2
+            создается криптографический ключ AES длиной 256 бит. Для усиления защиты
+            используется случайная соль, а для каждого шифрования создается случайный IV.
+            Благодаря этому один и тот же текст с одним и тем же паролем каждый раз дает
+            разный зашифрованный результат.
+        </p>
+
+        <p class="small-text">
+            Для дешифрования нужны тот же пароль, соль, IV и шифртекст. Эти данные сохраняются
+            в зашифрованном пакете в формате JSON. Если ввести неправильный пароль или изменить
+            зашифрованные данные, дешифрование не будет выполнено корректно.
+        </p>
+    </section>
+
+</main>
+
+<script>
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+
+    function showStatus(message, type) {
+        const statusBox = document.getElementById("statusBox");
+        statusBox.innerHTML = "";
+
+        const div = document.createElement("div");
+        div.className = "status " + type;
+        div.textContent = message;
+
+        statusBox.appendChild(div);
+    }
+
+    function arrayBufferToBase64(buffer) {
+        const bytes = new Uint8Array(buffer);
+        let binary = "";
+
+        for (let i = 0; i < bytes.byteLength; i++) {
+            binary += String.fromCharCode(bytes[i]);
+        }
+
+        return btoa(binary);
+    }
+
+    function base64ToArrayBuffer(base64) {
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+
+        return bytes.buffer;
+    }
+
+    async function getKeyFromPassword(password, salt) {
+        const passwordKey = await crypto.subtle.importKey(
+            "raw",
+            encoder.encode(password),
+            { name: "PBKDF2" },
+            false,
+            ["deriveKey"]
+        );
+
+        const aesKey = await crypto.subtle.deriveKey(
+            {
+                name: "PBKDF2",
+                salt: salt,
+                iterations: 100000,
+                hash: "SHA-256"
+            },
+            passwordKey,
+            {
+                name: "AES-GCM",
+                length: 256
+            },
+            false,
+            ["encrypt", "decrypt"]
+        );
+
+        return aesKey;
+    }
+
+    async function encryptMessage() {
+        const plainText = document.getElementById("plainText").value;
+        const password = document.getElementById("password").value;
+
+        if (plainText.length === 0) {
+            showStatus("Ошибка: введите текст для шифрования.", "error");
+            return;
+        }
+
+        if (password.length === 0) {
+            showStatus("Ошибка: введите секретный ключ или пароль.", "error");
+            return;
+        }
+
+        try {
+            const salt = crypto.getRandomValues(new Uint8Array(16));
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+
+            const key = await getKeyFromPassword(password, salt);
+
+            const encryptedBuffer = await crypto.subtle.encrypt(
+                {
+                    name: "AES-GCM",
+                    iv: iv
+                },
+                key,
+                encoder.encode(plainText)
+            );
+
+            const encryptedPackage = {
+                algorithm: "AES-GCM",
+                keyLength: 256,
+                kdf: "PBKDF2",
+                iterations: 100000,
+                hash: "SHA-256",
+                salt: arrayBufferToBase64(salt),
+                iv: arrayBufferToBase64(iv),
+                ciphertext: arrayBufferToBase64(encryptedBuffer)
+            };
+
+            document.getElementById("encryptedPackage").value =
+                JSON.stringify(encryptedPackage, null, 4);
+
+            document.getElementById("algorithmOutput").textContent = encryptedPackage.algorithm;
+            document.getElementById("keyLengthOutput").textContent = encryptedPackage.keyLength + " бит";
+            document.getElementById("saltOutput").textContent = encryptedPackage.salt;
+            document.getElementById("ivOutput").textContent = encryptedPackage.iv;
+            document.getElementById("cipherTextOutput").textContent = encryptedPackage.ciphertext;
+            document.getElementById("decryptedOutput").textContent = "";
+            document.getElementById("checkOutput").textContent =
+                "Шифрование выполнено. Теперь можно выполнить дешифрование.";
+
+            showStatus("Шифрование AES выполнено успешно.", "success");
+        } catch (error) {
+            showStatus("Ошибка при шифровании: " + error.message, "error");
+        }
+    }
+
+    async function decryptMessage() {
+        const encryptedPackageText = document.getElementById("encryptedPackage").value;
+        const password = document.getElementById("password").value;
+
+        if (encryptedPackageText.length === 0) {
+            showStatus("Ошибка: сначала выполните шифрование или вставьте зашифрованный пакет.", "error");
+            return;
+        }
+
+        if (password.length === 0) {
+            showStatus("Ошибка: введите секретный ключ или пароль.", "error");
+            return;
+        }
+
+        try {
+            const encryptedPackage = JSON.parse(encryptedPackageText);
+
+            const salt = new Uint8Array(base64ToArrayBuffer(encryptedPackage.salt));
+            const iv = new Uint8Array(base64ToArrayBuffer(encryptedPackage.iv));
+            const ciphertext = base64ToArrayBuffer(encryptedPackage.ciphertext);
+
+            const key = await getKeyFromPassword(password, salt);
+
+            const decryptedBuffer = await crypto.subtle.decrypt(
+                {
+                    name: "AES-GCM",
+                    iv: iv
+                },
+                key,
+                ciphertext
+            );
+
+            const decryptedText = decoder.decode(decryptedBuffer);
+
+            document.getElementById("decryptedOutput").textContent = decryptedText;
+
+            const originalText = document.getElementById("plainText").value;
+
+            if (decryptedText === originalText) {
+                document.getElementById("checkOutput").textContent =
+                    "Дешифрование выполнено успешно. Восстановленный текст совпадает с исходным.";
+                showStatus("Дешифрование выполнено успешно. Текст совпадает с исходным.", "success");
+            } else {
+                document.getElementById("checkOutput").textContent =
+                    "Дешифрование выполнено, но восстановленный текст отличается от текста в поле исходного сообщения.";
+                showStatus("Дешифрование выполнено. Текст восстановлен, но он отличается от текущего исходного текста.", "info");
+            }
+
+        } catch (error) {
+            document.getElementById("decryptedOutput").textContent = "";
+            document.getElementById("checkOutput").textContent =
+                "Ошибка дешифрования. Возможно, введен неправильный пароль или изменен зашифрованный пакет.";
+
+            showStatus("Ошибка при дешифровании. Проверьте пароль и зашифрованные данные.", "error");
+        }
+    }
+
+    function clearAll() {
+        document.getElementById("plainText").value = "";
+        document.getElementById("password").value = "";
+        document.getElementById("encryptedPackage").value = "";
+        document.getElementById("decryptedOutput").textContent = "";
+        document.getElementById("saltOutput").textContent = "";
+        document.getElementById("ivOutput").textContent = "";
+        document.getElementById("cipherTextOutput").textContent = "";
+        document.getElementById("checkOutput").textContent = "";
+        document.getElementById("statusBox").innerHTML = "";
+    }
+</script>
+
+</body>
+</html>

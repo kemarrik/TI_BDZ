@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>LZ78 — словарное кодирование и декодирование</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #222;
+        }
+
+        header {
+            background: #263859;
+            color: white;
+            padding: 25px 40px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 30px;
+        }
+
+        header p {
+            margin-top: 10px;
+            font-size: 16px;
+            color: #d8deee;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px 40px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 14px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            color: #263859;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        textarea, input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd3e0;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: Arial, sans-serif;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 130px;
+        }
+
+        input {
+            max-width: 220px;
+        }
+
+        .buttons {
+            margin-top: 20px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            background: #263859;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #1a2740;
+        }
+
+        button.secondary {
+            background: #56698f;
+        }
+
+        button.secondary:hover {
+            background: #405273;
+        }
+
+        button.danger {
+            background: #b94a48;
+        }
+
+        button.danger:hover {
+            background: #933735;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        @media (max-width: 850px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 15px;
+        }
+
+        th, td {
+            border: 1px solid #d9deea;
+            padding: 9px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: #eef2fa;
+            color: #263859;
+        }
+
+        .result-box {
+            background: #f7f9fd;
+            border: 1px solid #d7deec;
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 80px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-family: Consolas, monospace;
+        }
+
+        .status {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .success {
+            background: #e4f7e9;
+            color: #206b34;
+            border: 1px solid #a8ddb5;
+        }
+
+        .error {
+            background: #fde7e7;
+            color: #8a2424;
+            border: 1px solid #efb0b0;
+        }
+
+        .info {
+            background: #e9f1ff;
+            color: #244b83;
+            border: 1px solid #b9cff5;
+        }
+
+        .small-text {
+            color: #555;
+            line-height: 1.5;
+        }
+
+        footer {
+            text-align: center;
+            color: #777;
+            padding: 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Словарное кодирование LZ78</h1>
+</header>
+
+<main>
+
+    <section class="card">
+        <h2>Входные данные</h2>
+
+        <label for="inputText">Введите текст для кодирования:</label>
+        <textarea id="inputText">ABABABA</textarea>
+
+        <label for="dictionaryLimit">Максимальный размер словаря:</label>
+        <input id="dictionaryLimit" type="number" min="1" value="20">
+
+        <div class="buttons">
+            <button onclick="encodeText()">Закодировать LZ78</button>
+            <button class="secondary" onclick="decodeText()">Декодировать</button>
+            <button class="danger" onclick="clearAll()">Очистить</button>
+        </div>
+
+        <div id="statusBox"></div>
+    </section>
+
+    <div class="grid">
+
+        <section class="card">
+            <h2>Результат кодирования</h2>
+            <p class="small-text">
+                Результат выводится в виде пар <b>(индекс, символ)</b>.
+                Индекс показывает номер уже найденной строки в словаре,
+                а символ — новый символ, который добавляется к этой строке.
+            </p>
+            <div id="encodedOutput" class="result-box"></div>
+        </section>
+
+        <section class="card">
+            <h2>Результат декодирования</h2>
+            <p class="small-text">
+                Здесь выводится текст, восстановленный из закодированных пар.
+            </p>
+            <div id="decodedOutput" class="result-box"></div>
+        </section>
+
+    </div>
+
+    <div class="grid">
+
+        <section class="card">
+            <h2>Словарь после кодирования</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Индекс</th>
+                        <th>Фраза</th>
+                    </tr>
+                </thead>
+                <tbody id="encodingDictionaryTable"></tbody>
+            </table>
+        </section>
+
+        <section class="card">
+            <h2>Словарь после декодирования</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Индекс</th>
+                        <th>Фраза</th>
+                    </tr>
+                </thead>
+                <tbody id="decodingDictionaryTable"></tbody>
+            </table>
+        </section>
+
+    </div>
+
+    <section class="card">
+        <h2>Краткое описание алгоритма</h2>
+        <p class="small-text">
+            LZ78 — это алгоритм словарного сжатия. Он просматривает текст слева направо
+            и постепенно строит словарь уже встреченных фрагментов. Если алгоритм видит
+            фрагмент, который уже есть в словаре, он пытается расширить его следующим символом.
+            Когда получается новая фраза, алгоритм записывает пару: индекс уже известной части
+            и новый символ. После этого новая фраза добавляется в словарь.
+        </p>
+        <p class="small-text">
+            При декодировании словарь строится заново по тем же парам. За счет этого исходный текст
+            можно восстановить без передачи самого словаря отдельно.
+        </p>
+    </section>
+
+</main>
+
+<script>
+    let encodedPairs = [];
+    let encodingDictionary = [];
+    let decodingDictionary = [];
+
+    function showStatus(message, type) {
+        const statusBox = document.getElementById("statusBox");
+        statusBox.innerHTML = "";
+
+        const div = document.createElement("div");
+        div.className = "status " + type;
+        div.textContent = message;
+
+        statusBox.appendChild(div);
+    }
+
+    function encodeText() {
+        const text = document.getElementById("inputText").value;
+        const dictionaryLimit = Number(document.getElementById("dictionaryLimit").value);
+
+        if (text.length === 0) {
+            showStatus("Ошибка: сначала введите текст для кодирования.", "error");
+            return;
+        }
+
+        if (!Number.isInteger(dictionaryLimit) || dictionaryLimit < 1) {
+            showStatus("Ошибка: размер словаря должен быть целым числом больше 0.", "error");
+            return;
+        }
+
+        encodedPairs = [];
+        encodingDictionary = [];
+
+        let dictionaryMap = new Map();
+        let current = "";
+
+        for (let i = 0; i < text.length; i++) {
+            const symbol = text[i];
+            const candidate = current + symbol;
+
+            if (dictionaryMap.has(candidate)) {
+                current = candidate;
+            } else {
+                let index = 0;
+
+                if (current !== "") {
+                    index = dictionaryMap.get(current);
+                }
+
+                encodedPairs.push({
+                    index: index,
+                    symbol: symbol
+                });
+
+                if (encodingDictionary.length < dictionaryLimit) {
+                    encodingDictionary.push(candidate);
+                    dictionaryMap.set(candidate, encodingDictionary.length);
+                }
+
+                current = "";
+            }
+        }
+
+        /*
+            Особый случай:
+            если в конце остался фрагмент current, который уже есть в словаре,
+            его тоже надо записать. Для этого используется пара (index, "").
+        */
+        if (current !== "") {
+            encodedPairs.push({
+                index: dictionaryMap.get(current),
+                symbol: ""
+            });
+        }
+
+        renderEncodedPairs();
+        renderEncodingDictionary();
+
+        document.getElementById("decodedOutput").textContent = "";
+        document.getElementById("decodingDictionaryTable").innerHTML = "";
+
+        showStatus("Кодирование выполнено успешно.", "success");
+    }
+
+    function decodeText() {
+        if (encodedPairs.length === 0) {
+            showStatus("Ошибка: сначала выполните кодирование.", "error");
+            return;
+        }
+
+        decodingDictionary = [];
+        let decodedText = "";
+
+        for (let i = 0; i < encodedPairs.length; i++) {
+            const pair = encodedPairs[i];
+
+            let previousPart = "";
+
+            if (pair.index > 0) {
+                previousPart = decodingDictionary[pair.index - 1];
+            }
+
+            const newPhrase = previousPart + pair.symbol;
+
+            decodedText += newPhrase;
+
+            if (pair.symbol !== "") {
+                decodingDictionary.push(newPhrase);
+            }
+        }
+
+        document.getElementById("decodedOutput").textContent = decodedText;
+        renderDecodingDictionary();
+
+        const originalText = document.getElementById("inputText").value;
+
+        if (decodedText === originalText) {
+            showStatus("Декодирование выполнено успешно. Восстановленный текст совпадает с исходным.", "success");
+        } else {
+            showStatus("Декодирование выполнено, но восстановленный текст не совпадает с исходным.", "error");
+        }
+    }
+
+    function renderEncodedPairs() {
+        const output = document.getElementById("encodedOutput");
+
+        if (encodedPairs.length === 0) {
+            output.textContent = "";
+            return;
+        }
+
+        let result = "";
+
+        for (let i = 0; i < encodedPairs.length; i++) {
+            const pair = encodedPairs[i];
+
+            let symbolText = pair.symbol;
+
+            if (symbolText === "") {
+                symbolText = "EOF";
+            }
+
+            result += (i + 1) + ". (" + pair.index + ", " + symbolText + ")\n";
+        }
+
+        output.textContent = result;
+    }
+
+    function renderEncodingDictionary() {
+        const table = document.getElementById("encodingDictionaryTable");
+        table.innerHTML = "";
+
+        for (let i = 0; i < encodingDictionary.length; i++) {
+            const row = document.createElement("tr");
+
+            const indexCell = document.createElement("td");
+            indexCell.textContent = i + 1;
+
+            const phraseCell = document.createElement("td");
+            phraseCell.textContent = encodingDictionary[i];
+
+            row.appendChild(indexCell);
+            row.appendChild(phraseCell);
+
+            table.appendChild(row);
+        }
+    }
+
+    function renderDecodingDictionary() {
+        const table = document.getElementById("decodingDictionaryTable");
+        table.innerHTML = "";
+
+        for (let i = 0; i < decodingDictionary.length; i++) {
+            const row = document.createElement("tr");
+
+            const indexCell = document.createElement("td");
+            indexCell.textContent = i + 1;
+
+            const phraseCell = document.createElement("td");
+            phraseCell.textContent = decodingDictionary[i];
+
+            row.appendChild(indexCell);
+            row.appendChild(phraseCell);
+
+            table.appendChild(row);
+        }
+    }
+
+    function clearAll() {
+        document.getElementById("inputText").value = "";
+        document.getElementById("dictionaryLimit").value = "20";
+        document.getElementById("encodedOutput").textContent = "";
+        document.getElementById("decodedOutput").textContent = "";
+        document.getElementById("encodingDictionaryTable").innerHTML = "";
+        document.getElementById("decodingDictionaryTable").innerHTML = "";
+        document.getElementById("statusBox").innerHTML = "";
+
+        encodedPairs = [];
+        encodingDictionary = [];
+        decodingDictionary = [];
+    }
+
+    encodeText();
+</script>
+
+</body>
+</html>
