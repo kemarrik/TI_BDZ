@@ -9,15 +9,15 @@
 ## Структура проекта
 
 ```text
-information_theory_homework/
-├── task1_essay/
+TI_BDZ/
+├── Task1/
 │   └── Эссе_на_тему_Алгебраическое кодирование.pdf
 │
-├── task2_lz78/
+├── Task2/
 │   ├── index.html
 │   └── demo2.mov
 │
-├── task3_aes/
+├── Task3/
 │   ├── index.html
 │   ├── Презентация_ТИ_Демидович.pdf
 │   └── demo3.mov
